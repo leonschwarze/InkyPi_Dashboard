@@ -117,6 +117,22 @@
     {% endif %}
   </div>
 </div>
+{% elif ruhig %}
+<!-- ===================== Ruhiges Bild: Tageskunst mit Wetterkarte (seit 1.57, Taste C) ===================== -->
+<div lang="de" class="ru {{ orientation }}">
+  <div class="ru-art">{{ ruhig.art | safe }}</div>
+  <div class="ru-card">
+    <div class="ru-date">{{ ruhig.karte.date }}</div>
+    {% if ruhig.karte.temp is defined %}
+    <div class="ru-row">
+      <span class="ru-sv">{{ ruhig.karte.icon | safe }}</span>
+      <span class="ru-temp">{{ ruhig.karte.temp }}°</span>
+      <span class="ru-cond">{{ ruhig.karte.text }}</span>
+    </div>
+    {% if ruhig.karte.sub %}<div class="ru-sub">{{ ruhig.karte.sub }}</div>{% endif %}
+    {% endif %}
+  </div>
+</div>
 {% elif urlaub %}
 <!-- ===================== Urlaubsbild (Abfahrtstafel) ===================== -->
 <div lang="de" class="ur {{ orientation }}">{{ urlaub.svg | safe }}</div>

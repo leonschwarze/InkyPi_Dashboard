@@ -50,14 +50,14 @@ try:
     from . import (kleidung, bahn, nachrichten, waesche, ansichten, nachtgrafik, anfahrt, festtage, radar, luft,
                    katze, pollen, meteore, finsternisse, planeten, status, urlaub, wahlkampf, iss, ostereier, livestream,
                    pegel, pizustand, advent, zielort, laufen, glaette, polarlicht, nina, wochenlast, laufbilanz, monat,
-                   xkcd, klima, schnee, freigabe, feierabend, hilfsbild, hilfsdaten)
+                   xkcd, klima, schnee, freigabe, feierabend, hilfsbild, hilfsdaten, tageskunst)
 except ImportError:  # pragma: no cover
     from plugins.tagesdashboard import (kleidung, bahn, nachrichten, waesche, ansichten, nachtgrafik, anfahrt,
                                         festtage, radar, luft, katze, pollen, meteore, finsternisse, planeten,
                                         status, urlaub, wahlkampf, iss, ostereier, livestream, pegel, pizustand, advent,
                                         zielort, laufen, glaette, polarlicht, nina, wochenlast,
                                         laufbilanz, monat, xkcd, klima, schnee, freigabe, feierabend, hilfsbild,
-                                        hilfsdaten)
+                                        hilfsdaten, tageskunst)
 
 # Wahlurne (Stimmzettel mit Kreuz steckt im Schlitz)
 WAHL_ICON = ('<svg class="{cls}" viewBox="0 0 32 32" aria-hidden="true">'
@@ -427,8 +427,8 @@ class Tagesdashboard(BasePlugin):
         if mode != "normal":
             news_now = train_now = False  # Sonderansichten zeigen weder Nachrichten noch Live-Zug
 
-        # ---- Tasten (seit 1.49): Hilfsbild (Taste D), Wetterseite (Taste B, seit 1.56) und „Jetzt neu zeichnen“ (Taste A)
-        # laut Zustandsdatei ----
+        # ---- Tasten (seit 1.49): Hilfsbild (Taste D), Wetterseite (Taste B, seit 1.56), ruhiges Bild (Taste C, seit 1.57)
+        # und „Jetzt neu zeichnen“ (Taste A) laut Zustandsdatei ----
         tasten_frisch = False
         try:
             seite, tasten_frisch = hilfsbild.pruefen(hilfsbild.state_path(device_config), now, mode == "night")
@@ -446,6 +446,15 @@ class Tagesdashboard(BasePlugin):
             if image is not None:
                 return image
             tasten_frisch = True  # die Seite ist ausgefallen: das normale Bild frisch zeichnen, nicht aus dem Cache
+        if seite == "ruhig":
+            try:
+                image = self.ruhig_image(settings, device_config, now, dimensions, tz, flag)
+            except Exception:  # Zusatz: ohne ruhiges Bild lieber das normale Bild als gar keins
+                image = None
+                logger.exception("Ruhiges Bild konnte nicht gezeichnet werden")
+            if image is not None:
+                return image
+            tasten_frisch = True
         if tasten_frisch:
             logger.info("Tasten: neu gezeichnet, Bild-Caches übersprungen")
         forced = tasten_frisch or self._manual_refresh()  # „Jetzt aktualisieren“ oder Taste A: nie den Cache nutzen
@@ -998,6 +1007,37 @@ class Tagesdashboard(BasePlugin):
         params = {"wetter": wetter, "orientation": "portrait" if dimensions[1] > dimensions[0] else "landscape",
                   "plugin_settings": settings}
         logger.info("Tasten: Wetterseite")
+        zeichensatz.utf8_templates(self)
+        image = self.render_image(dimensions, "tagesdashboard.html", "tagesdashboard.css", params)
+        if not image:
+            raise RuntimeError("Bild konnte nicht erzeugt werden – siehe Logs.")
+        if eink is not None:
+            image = eink.prepare(image, device_config, enabled=flag("einkSnap"))
+        return image
+
+    def ruhig_image(self, settings, device_config, now, dimensions, tz, flag):
+        """Ruhiges Bild (seit 1.57, Taste C): Tageskunst (tageskunst.py, das Datum bestimmt Farben und Formen) mit einer
+        Wetterkarte unten links – Datum, Symbol, Temperatur, Zustand, Höchst-/Tiefstwert und Regenwahrscheinlichkeit.
+        Wie die Wetterseite: nie im Bild-Cache, nicht in der Statusanzeige. Fällt das Wetter aus, steht die Karte
+        nur mit dem Datum da – das Bild selbst braucht keine Daten."""
+        today = now.date()
+        karte = {"date": f"{WOCHENTAGE[today.weekday()]}, {today.day}. {MONATE[today.month - 1]}"}
+        try:
+            weather = self.load_weather(settings, tz, now, today, flag, days=2)
+            sm = ansichten.day_summary(weather["dwd_plugin"], dwd, icons, weather["records"], today)
+            if weather.get("temp") is not None:
+                karte.update(
+                    icon=weather["icon"].replace('class="cur-icon"', 'class="ru-icon"'),
+                    temp=weather["temp"], text=weather["text"],
+                    sub=" · ".join(p for p in (
+                        f"↑{sm['tmax']}° ↓{sm['tmin']}°" if sm else None,
+                        f"Regen {sm['prob']} %" if sm and sm.get("prob") is not None else None) if p))
+        except Exception:  # Zusatz: die Karte braucht kein Wetter
+            logger.exception("Wetter für das ruhige Bild nicht gelesen")
+        w, h = dimensions
+        params = {"ruhig": {"art": tageskunst.svg(today, w, h), "karte": karte},
+                  "orientation": "portrait" if h > w else "landscape", "plugin_settings": settings}
+        logger.info("Tasten: ruhiges Bild (Tageskunst %s)", today.isoformat())
         zeichensatz.utf8_templates(self)
         image = self.render_image(dimensions, "tagesdashboard.html", "tagesdashboard.css", params)
         if not image:

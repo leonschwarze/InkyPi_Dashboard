@@ -13,8 +13,10 @@ device.json (STATE_FILE), die der Dienst schreibt und dieses Modul liest:
               bliebe unsichtbar.
   hilfe_bis   Unix-Zeit, bis zu der das Hilfsbild (Taste D) stehen soll; 0 oder in der Vergangenheit =
               kein Hilfsbild.
-  wetter_bis  dasselbe für die Seite „Wetter groß“ (Taste B, seit 1.56). Es steht immer nur eine der beiden
-              Seiten; geraten beide in die Datei, gewinnt das Hilfsbild.
+  wetter_bis  dasselbe für die Seite „Wetter groß“ (Taste B, seit 1.56).
+  ruhig_bis   dasselbe für das ruhige Bild, die Tageskunst mit Wetterkarte (Taste C, seit 1.57).
+              Es steht immer nur eine der drei Seiten; geraten mehrere in die Datei, gewinnt das Hilfsbild, dann
+              die Wetterseite, dann das ruhige Bild.
 
 Warum eine Datei und nicht „Jetzt aktualisieren“: InkyPis Weg für externe Aufrufe,
 /display_plugin_instance, ist kein ManualRefresh – `_manual_refresh()` im Dashboard erkennt ihn nicht.
@@ -36,10 +38,12 @@ STATE_FILE = "tasten_zustand.json"
 HILFE_SEKUNDEN = 180   # so lange steht das Hilfsbild (der Dienst setzt hilfe_bis = jetzt + HILFE_SEKUNDEN);
                        # Zeichnen und Display brauchen davon etwa eine Minute – zu sehen ist es rund zwei
 WETTER_SEKUNDEN = 180  # ebenso für die Wetterseite (Taste B, seit 1.56); muss zu tasten.WETTER_SEKUNDEN passen
+RUHIG_SEKUNDEN = 180   # ebenso für das ruhige Bild (Taste C, seit 1.57); muss zu tasten.RUHIG_SEKUNDEN passen
+SEITEN = [("hilfe_bis", "hilfe"), ("wetter_bis", "wetter"), ("ruhig_bis", "ruhig")]   # Schlüssel in der Datei -> Seite; Rangfolge: die erste laufende gewinnt
 LANG_SEKUNDEN = 5      # so lange hält man eine Taste für den langen Druck (seit 1.56); muss zu tasten.LANG_SEKUNDEN passen
 
 _seen_neu = None       # zuletzt gesehener Zähler (Modulspeicher; nach einem Neustart zählt der erste Blick als neu)
-_hilfe_war = False     # beim letzten Zeichnen stand eine Seite (Hilfsbild oder Wetter) → danach einmal frisch zeichnen
+_hilfe_war = False     # beim letzten Zeichnen stand eine Seite (Hilfsbild, Wetter, ruhiges Bild) → danach einmal frisch zeichnen
 _last_draw = None      # letzter echter Zeichenvorgang des Dashboards (seit 1.51), siehe note_draw
 
 
@@ -69,7 +73,8 @@ def _bis(state, key, now):
 def pruefen(path, now, night=False):
     """Was haben die Tasten dem Dashboard aufgetragen? -> (seite, frisch)   (seit 1.56)
 
-    seite     None (normales Bild), "hilfe" (Taste D) oder "wetter" (Taste B) – nie im Nachtbild
+    seite     None (normales Bild), "hilfe" (Taste D), "wetter" (Taste B) oder "ruhig" (Taste C, seit 1.57) – nie im
+              Nachtbild
     frisch    Bild-Caches diesmal überspringen (neuer Zähler, oder eine Seite ist gerade vorbei)
 
     Der Zähler gilt mit diesem Aufruf als gesehen – auch nachts (dann ist der Tastendruck zu spät
@@ -81,7 +86,7 @@ def pruefen(path, now, night=False):
     _seen_neu = neu
     seite = None
     if not night:
-        seite = "hilfe" if _bis(state, "hilfe_bis", now) else ("wetter" if _bis(state, "wetter_bis", now) else None)
+        seite = next((name for key, name in SEITEN if _bis(state, key, now)), None)
     if seite:
         _hilfe_war = True
         return seite, frisch
@@ -130,7 +135,7 @@ KEYS = [
     # (Buchstabe, Titel, Zusatz, Titel bei langem Druck) – Titel None = nicht belegt
     ("A", "Neu zeichnen", f"Holt frische Daten, dauert etwa eine Minute. {LANG_SEKUNDEN} s halten: Update jetzt", "Update"),
     ("B", "Wetter groß", f"Noch einmal drücken schließt es, sonst nach {WETTER_SEKUNDEN // 60} Minuten", None),
-    ("C", None, None, None),
+    ("C", "Ruhiges Bild", f"Tageskunst mit Wetter. Noch einmal drücken schließt es, sonst nach {RUHIG_SEKUNDEN // 60} Minuten", None),
     ("D", "Diese Hilfe", f"Noch einmal drücken schließt sie, sonst nach {HILFE_SEKUNDEN // 60} Minuten. {LANG_SEKUNDEN} s halten: Pi herunterfahren", "Ausschalten"),
 ]
 
