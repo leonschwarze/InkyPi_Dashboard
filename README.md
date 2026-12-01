@@ -58,7 +58,10 @@ Erst selbst prüfen, dann installieren: `install.sh` kommt aus demselben Klon wi
 
 Den Ordner `tagesdashboard/` nach `InkyPi/src/plugins/tagesdashboard/` kopieren (vorhandenen Ordner ersetzen) und `sudo systemctl restart inkypi.service`.
 
-## Neu in 1.57: Ruhiges Bild „Tageskunst“ (Taste C)
+## Neu in 1.64: Seite „Abfahrt“ (Taste C kurz)
+Mit dem Tasten-Dienst (Version 1.5) zeigt **Taste C kurz** eine Seite „Abfahrt“ (180 s, noch einmal C schließt sie): oben je Haltestelle eine Karte **„Nach <Haltestelle>“** mit den nächsten drei Verbindungen **von zu Hause (Wetter-Ort)** – Abfahrt, Linie, Ankunft und darunter, wo man einsteigt –, unten **„Wann es weitergeht“** mit den Aufbruchzeiten der nächsten Termine (braucht die Anfahrt). Die Ziele stehen in den Einstellungen unter „Seite „Abfahrt““ (Standard: Bonn Hbf, Juridicum Bonn, Poppelsdorfer Platz; höchstens drei, mit Komma getrennt, „Name = Adresse“ möglich). Verbindungen kommen von Transitous. Das **ruhige Bild** liegt seit Tasten 1.5 auf **C lang** (5 s halten). Neue Zustandsdatei-Angabe `weiter_bis`.
+
+## Neu in 1.57: Ruhiges Bild „Tageskunst“ (seit Tasten 1.5: Taste C lang)
 Mit dem Tasten-Dienst (ab Version 1.3 ohne Ablauf) zeigt **Taste C** ein ruhiges Bild: eine **Tageskunst** aus Kreisen, Ringen, Streifen und Dreiecken in den Farben des Displays, die **jeden Tag anders** aussieht (das Datum bestimmt Farben und Formen; derselbe Tag ergibt immer dasselbe Bild). Unten links liegt eine **Wetterkarte** mit Datum, Symbol, Temperatur, Zustand sowie Höchst-/Tiefstwert und Regenwahrscheinlichkeit. Fällt das Wetter aus, steht die Karte nur mit dem Datum da. **Neu in 1.58/1.59:** Die Seite verschwindet nicht mehr nach 3 Minuten, sondern erst mit einem zweiten Druck auf C (oder A, B, D) oder wenn nachts das Nachtbild beginnt; danach wird einmal frisch gezeichnet. Hilfsbild (D) und Wetterseite (B) gehen vor, nachts bleibt alles wie bisher. Neue Zustandsdatei-Angabe `ruhig_bis`; ein älteres Dashboard ignoriert sie, ein älterer Dienst schreibt sie nie. Neues Modul `tageskunst.py`.
 
 ## Neu in 1.56: Wetterseite „Wetter groß“ (Taste B) und langer Druck
